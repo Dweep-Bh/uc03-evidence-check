@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://www.poc.com/uc03">
+
+    <process id="uc03Process" name="UC-03 Evidence Check" isExecutable="true">
+        <startEvent id="startEvent" name="Start UC-03"/>
+        <sequenceFlow id="flow1" sourceRef="startEvent" targetRef="checkEvidenceTask"/>
+
+        <serviceTask id="checkEvidenceTask" name="Check Evidence &amp; Draft Request"
+                     flowable:expression="${evidenceCheckWorkflowTask.execute(execution)}"/>
+        <sequenceFlow id="flow2" sourceRef="checkEvidenceTask" targetRef="decisionGateway"/>
+
+        <exclusiveGateway id="decisionGateway" name="Missing Info?"/>
+        <sequenceFlow id="flowReady" sourceRef="decisionGateway" targetRef="endReady">
+            <conditionExpression>${status == 'READY_FOR_UC04'}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowHuman" sourceRef="decisionGateway" targetRef="humanReviewTask">
+            <conditionExpression>${status == 'HUMAN_REVIEW'}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowWait" sourceRef="decisionGateway" targetRef="waitCustomerTask">
+            <conditionExpression>${status == 'WAITING_FOR_CUSTOMER'}</conditionExpression>
+        </sequenceFlow>
+
+        <userTask id="humanReviewTask" name="Human Review Unusual Request" flowable:assignee="agent"/>
+        <sequenceFlow id="flow3" sourceRef="humanReviewTask" targetRef="endReviewed"/>
+
+        <userTask id="waitCustomerTask" name="Wait for Customer Response" flowable:assignee="customer"/>
+        <sequenceFlow id="flow4" sourceRef="waitCustomerTask" targetRef="endWaiting"/>
+
+        <endEvent id="endReady" name="Ready for UC-04"/>
+        <endEvent id="endReviewed" name="Reviewed"/>
+        <endEvent id="endWaiting" name="Customer Notified"/>
+    </process>
+</definitions>
