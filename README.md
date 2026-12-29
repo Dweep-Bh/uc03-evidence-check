@@ -88,3 +88,10 @@ docker run --env-file .env -p 8080:8080 uc03-evidence-check
 Invalid requests return a structured `400` error; unexpected failures return a
 generic `500` without leaking internals. Key events are logged (case received,
 status decided, AI fallback used).
+
+## Test with Postman
+
+Import `postman/UC03-Evidence-Check.postman_collection.json` into Postman.
+It contains four ready-to-run requests (complete evidence, missing invoice,
+unreadable photo, invalid request) with response assertions. No API key is
+needed for local testing.
