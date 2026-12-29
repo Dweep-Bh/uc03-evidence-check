@@ -47,9 +47,36 @@ public class AiGatewayService {
         return "";
     }
 
-    // Step 7: Simple deterministic guardrail check
+    // Deterministic guardrail: the AI must never promise an outcome.
     public boolean needsHumanReview(String draftMessage) {
         String lower = draftMessage.toLowerCase();
-        return lower.contains("refund approved") || lower.contains("guaranteed refund");
+        return lower.contains("refund approved")
+                || lower.contains("guaranteed refund")
+                || lower.contains("replacement approved")
+                || lower.contains("guaranteed replacement")
+                || lower.contains("we will refund")
+                || lower.contains("we will replace");
+    }
+
+    // Validate the AI draft against the approved checklist: every missing
+    // item should be asked for, and no outcome may be promised.
+    public boolean isDraftValid(String draftMessage, List<String> missingItems) {
+        if (draftMessage == null || draftMessage.isBlank()) {
+            return missingItems.isEmpty();
+        }
+        if (needsHumanReview(draftMessage)) {
+            return false;
+        }
+        String lower = draftMessage.toLowerCase();
+        for (String item : missingItems) {
+            String keyword = item.substring(item.indexOf(':') + 1)
+                    .toLowerCase().replace('_', ' ');
+            // Accept either the full phrase or its last word (e.g. "photo", "invoice").
+            String lastWord = keyword.substring(keyword.lastIndexOf(' ') + 1);
+            if (!lower.contains(keyword) && !lower.contains(lastWord)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

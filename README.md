@@ -1,0 +1,66 @@
+# UC-03 Evidence Check
+
+A proof-of-concept microservice that checks whether a customer complaint has all required information and evidence, drafts a polite request for anything missing using a local LLM, and routes the case through a BPMN workflow.
+
+Built as part of a QA Automation to Development learning journey.
+
+## What it does
+
+1. Receives a complaint via `POST /api/uc03/check-evidence`.
+2. Starts a Flowable BPMN workflow (`uc03Process`).
+3. Validates mandatory fields (`orderId`, `product`, `issueDescription`, `requestedRemedy`) and required evidence (`PRODUCT_PHOTO`, `INVOICE`). Optionally accepts an `evidenceReadability` map (e.g. from a Vision AI check) and flags unreadable evidence.
+4. If anything is missing, a local LLM (Ollama, `qwen3:1.7b`) drafts a short, polite message asking the customer for the missing items.
+5. A deterministic guardrail validates the draft against the checklist and blocks any outcome promise (e.g. "refund approved"). Invalid drafts are routed to human review.
+6. The BPMN gateway routes the case by status:
+   - `READY_FOR_UC04` — everything present
+   - `WAITING_FOR_CUSTOMER` — information missing, simulated request sent
+   - `HUMAN_REVIEW` — AI draft failed validation
+7. Every check is stored in PostgreSQL (`uc03_check_audit`) as an audit trail.
+
+## Tech stack
+
+- Java 21, Spring Boot
+- Flowable BPMN workflow engine
+- PostgreSQL (via Docker Compose), Spring Data JPA
+- Ollama local LLM
+- Postman for API testing
+
+## Run locally
+
+```bash
+docker compose up -d        # PostgreSQL
+ollama pull qwen3:1.7b      # local LLM
+./mvnw spring-boot:run
+```
+
+## Example request
+
+```http
+POST http://localhost:8080/api/uc03/check-evidence
+Content-Type: application/json
+
+{
+  "caseId": "CASE-102",
+  "orderId": "ORD-1",
+  "product": "Phone",
+  "issueDescription": "Screen cracked",
+  "requestedRemedy": "Replacement",
+  "uploadedEvidenceTypes": ["PRODUCT_PHOTO", "INVOICE"]
+}
+```
+
+Example response:
+
+```json
+{
+  "processInstanceId": "...",
+  "auditId": 13,
+  "caseId": "CASE-102",
+  "missingItems": [],
+  "draftCustomerMessage": "",
+  "needsHumanReview": false,
+  "status": "READY_FOR_UC04",
+  "draftValid": true,
+  "simulatedRequestSent": false
+}
+```
