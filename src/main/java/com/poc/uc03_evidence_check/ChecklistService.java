@@ -21,6 +21,20 @@ public class ChecklistService {
         if (!uploaded.contains("PRODUCT_PHOTO")) missing.add("EVIDENCE:PRODUCT_PHOTO");
         if (!uploaded.contains("INVOICE")) missing.add("EVIDENCE:INVOICE");
 
+        // Optional: readability result from a Vision AI check, e.g.
+        // "evidenceReadability": {"PRODUCT_PHOTO": "UNREADABLE", "INVOICE": "READABLE"}
+        // Absent in old requests, so existing API behaviour is unchanged.
+        Object readabilityObj = body.get("evidenceReadability");
+        if (readabilityObj instanceof Map<?, ?> readability) {
+            for (String type : List.of("PRODUCT_PHOTO", "INVOICE")) {
+                Object value = readability.get(type);
+                if (value != null && "UNREADABLE".equalsIgnoreCase(value.toString())
+                        && uploaded.contains(type)) {
+                    missing.add("EVIDENCE_UNREADABLE:" + type);
+                }
+            }
+        }
+
         return missing;
     }
 }

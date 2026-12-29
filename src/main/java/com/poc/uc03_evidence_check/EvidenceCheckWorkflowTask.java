@@ -30,7 +30,8 @@ public class EvidenceCheckWorkflowTask {
         String draftMessage = missing.isEmpty()
                 ? ""
                 : aiGatewayService.draftCustomerRequest(product, missing);
-        boolean humanReview = !draftMessage.isEmpty() && aiGatewayService.needsHumanReview(draftMessage);
+        boolean draftValid = aiGatewayService.isDraftValid(draftMessage, missing);
+        boolean humanReview = !missing.isEmpty() && !draftValid;
         String status = missing.isEmpty()
                 ? "READY_FOR_UC04"
                 : (humanReview ? "HUMAN_REVIEW" : "WAITING_FOR_CUSTOMER");
@@ -45,5 +46,8 @@ public class EvidenceCheckWorkflowTask {
         execution.setVariable("draftCustomerMessage", draftMessage);
         execution.setVariable("needsHumanReview", humanReview);
         execution.setVariable("status", status);
+        execution.setVariable("draftValid", draftValid);
+        // Simulated send: no real message leaves the system in this POC.
+        execution.setVariable("simulatedRequestSent", "WAITING_FOR_CUSTOMER".equals(status));
     }
 }

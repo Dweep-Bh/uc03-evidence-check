@@ -45,6 +45,8 @@ public class EvidenceCheckController {
         response.put("draftCustomerMessage", result.get("draftCustomerMessage"));
         response.put("needsHumanReview", result.get("needsHumanReview"));
         response.put("status", result.get("status"));
+        response.put("draftValid", result.get("draftValid"));
+        response.put("simulatedRequestSent", result.get("simulatedRequestSent"));
         return response;
     }
 }
