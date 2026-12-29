@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class Uc03LogicTests {
 
     private final ChecklistService checklist = new ChecklistService();
-    private final AiGatewayService ai = new AiGatewayService();
+    private final AiGatewayService ai = new AiGatewayService("http://localhost:11434", "qwen3:1.7b");
 
     @Test
     void completeRequestHasNoMissingItems() {
