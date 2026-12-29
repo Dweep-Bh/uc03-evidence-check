@@ -64,3 +64,27 @@ Example response:
   "simulatedRequestSent": false
 }
 ```
+
+## Production configuration
+
+All configuration comes from environment variables (see `.env.example`):
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Local LLM endpoint and model |
+| `API_KEY` | When set, `/api/**` requires a matching `X-API-Key` header |
+| `PORT` | Server port (default 8080) |
+
+Run with Docker:
+
+```bash
+cp .env.example .env   # fill in real values, never commit .env
+docker compose up -d   # PostgreSQL with healthcheck and persistent volume
+docker build -t uc03-evidence-check .
+docker run --env-file .env -p 8080:8080 uc03-evidence-check
+```
+
+Invalid requests return a structured `400` error; unexpected failures return a
+generic `500` without leaking internals. Key events are logged (case received,
+status decided, AI fallback used).

@@ -1,17 +1,34 @@
 package com.poc.uc03_evidence_check;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import java.time.Duration;
 import java.util.*;
 
 @Service
 public class AiGatewayService {
 
-    private final RestClient restClient = RestClient.create("http://localhost:11434");
+    private static final Logger log = LoggerFactory.getLogger(AiGatewayService.class);
 
-    // Using your installed model for fast local testing.
-    // Change to "gemma4:12b" later when deploying with full hardware.
-    private static final String MODEL_NAME = "qwen3:1.7b";
+    private final RestClient restClient;
+    private final String modelName;
+
+    public AiGatewayService(
+            @Value("${ollama.base-url:http://localhost:11434}") String ollamaBaseUrl,
+            @Value("${ollama.model:qwen3:1.7b}") String modelName) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(Duration.ofSeconds(60));
+        this.restClient = RestClient.builder()
+                .baseUrl(ollamaBaseUrl)
+                .requestFactory(factory)
+                .build();
+        this.modelName = modelName;
+    }
 
     public String draftCustomerRequest(String product, List<String> missingItems) {
         if (missingItems.isEmpty()) {
@@ -25,7 +42,7 @@ public class AiGatewayService {
                 + "Do NOT promise any refund or replacement approval.";
 
         Map<String, Object> requestBody = Map.of(
-                "model", MODEL_NAME,
+                "model", modelName,
                 "prompt", prompt,
                 "stream", false
         );
@@ -42,6 +59,7 @@ public class AiGatewayService {
                 return response.get("response").toString().trim();
             }
         } catch (Exception e) {
+            log.warn("Ollama draft failed, using fallback message: {}", e.getMessage());
             return "FALLBACK: Please provide the missing items: " + missingItems;
         }
         return "";
