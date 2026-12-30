@@ -16,10 +16,12 @@ public class AiGatewayService {
 
     private final RestClient restClient;
     private final String modelName;
+    private final String visionModelName;
 
     public AiGatewayService(
             @Value("${ollama.base-url:http://localhost:11434}") String ollamaBaseUrl,
-            @Value("${ollama.model:qwen3:1.7b}") String modelName) {
+            @Value("${ollama.model:qwen3:1.7b}") String modelName,
+            @Value("${ollama.vision-model:llava}") String visionModelName) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(60));
@@ -28,6 +30,46 @@ public class AiGatewayService {
                 .requestFactory(factory)
                 .build();
         this.modelName = modelName;
+        this.visionModelName = visionModelName;
+    }
+
+    /**
+     * Vision AI readability check. Sends a base64 image to a local vision
+     * model (Ollama, e.g. llava) and returns READABLE or UNREADABLE.
+     * Returns UNKNOWN when the vision model is unavailable, so a missing
+     * model never blocks a case.
+     */
+    public String checkImageReadability(String base64Image) {
+        if (base64Image == null || base64Image.isBlank()) {
+            return "UNKNOWN";
+        }
+        Map<String, Object> requestBody = Map.of(
+                "model", visionModelName,
+                "prompt", "Is this evidence image clear and readable? "
+                        + "Reply with exactly one word: READABLE or UNREADABLE.",
+                "images", List.of(base64Image),
+                "stream", false
+        );
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> response = restClient.post()
+                    .uri("/api/generate")
+                    .body(requestBody)
+                    .retrieve()
+                    .body(Map.class);
+            if (response != null && response.get("response") != null) {
+                String answer = response.get("response").toString().trim().toUpperCase();
+                if (answer.contains("UNREADABLE")) {
+                    return "UNREADABLE";
+                }
+                if (answer.contains("READABLE")) {
+                    return "READABLE";
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Vision readability check unavailable: {}", e.getMessage());
+        }
+        return "UNKNOWN";
     }
 
     public String draftCustomerRequest(String product, List<String> missingItems) {

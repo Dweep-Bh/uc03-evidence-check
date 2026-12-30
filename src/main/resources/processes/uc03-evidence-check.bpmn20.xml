@@ -26,10 +26,9 @@
         <sequenceFlow id="flow3" sourceRef="humanReviewTask" targetRef="endReviewed"/>
 
         <userTask id="waitCustomerTask" name="Wait for Customer Response" flowable:assignee="customer"/>
-        <sequenceFlow id="flow4" sourceRef="waitCustomerTask" targetRef="endWaiting"/>
+        <sequenceFlow id="flow4" sourceRef="waitCustomerTask" targetRef="checkEvidenceTask"/>
 
         <endEvent id="endReady" name="Ready for UC-04"/>
         <endEvent id="endReviewed" name="Reviewed"/>
-        <endEvent id="endWaiting" name="Customer Notified"/>
     </process>
 </definitions>

@@ -37,4 +37,29 @@ public class ChecklistService {
 
         return missing;
     }
+
+    /**
+     * Suggests additional evidence that would help investigate the issue,
+     * based on the reported problem and requested remedy.
+     */
+    public List<String> suggestAdditionalEvidence(Map<String, Object> body) {
+        String issue = String.valueOf(body.getOrDefault("issueDescription", "")).toLowerCase();
+        String remedy = String.valueOf(body.getOrDefault("requestedRemedy", "")).toLowerCase();
+        List<String> suggestions = new ArrayList<>();
+        if (issue.contains("crack") || issue.contains("damage") || issue.contains("broken")) {
+            suggestions.add("CLOSE_UP_PHOTO_OF_DAMAGE");
+            suggestions.add("PHOTO_OF_PACKAGING");
+        }
+        if (issue.contains("not working") || issue.contains("dead") || issue.contains("power")) {
+            suggestions.add("VIDEO_SHOWING_THE_ISSUE");
+            suggestions.add("PHOTO_OF_SERIAL_NUMBER");
+        }
+        if (remedy.contains("refund")) {
+            suggestions.add("PROOF_OF_PAYMENT");
+        }
+        if (remedy.contains("replace")) {
+            suggestions.add("PHOTO_OF_SERIAL_NUMBER");
+        }
+        return suggestions.stream().distinct().toList();
+    }
 }

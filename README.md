@@ -95,3 +95,17 @@ Import `postman/UC03-Evidence-Check.postman_collection.json` into Postman.
 It contains four ready-to-run requests (complete evidence, missing invoice,
 unreadable photo, invalid request) with response assertions. No API key is
 needed for local testing.
+
+
+## Full UC-03 flow
+
+- `POST /api/uc03/check-evidence` — start a case. Response includes
+  `suggestedEvidence` (additional evidence that would help investigation).
+  Supply `evidenceImages` (base64 per evidence type) to run the Vision AI
+  readability check automatically (Ollama vision model, `OLLAMA_VISION_MODEL`,
+  default `llava`; optional — without it the check is skipped).
+- `POST /api/uc03/cases/{processInstanceId}/customer-response` — customer
+  supplied the missing items; the same process re-runs the check.
+- `POST /api/uc03/cases/{processInstanceId}/human-review` — reviewer
+  decision (`APPROVED` / `REJECTED`) for cases in `HUMAN_REVIEW`.
+- `GET /api/uc03/cases/{caseId}` — latest case status from the audit trail.
