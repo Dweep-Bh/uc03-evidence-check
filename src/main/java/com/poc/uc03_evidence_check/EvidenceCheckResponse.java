@@ -12,5 +12,6 @@ public record EvidenceCheckResponse(
         Boolean needsHumanReview,
         String status,
         Boolean draftValid,
-        Boolean simulatedRequestSent) {
+        Boolean simulatedRequestSent,
+        List<String> suggestedEvidence) {
 }

@@ -5,48 +5,272 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "processInstanceId",
+      "value": "paste-process-instance-id-here"
+    }
   ],
   "item": [
     {
       "name": "1. Complete evidence - READY_FOR_UC04",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": { "raw": "{{baseUrl}}/api/uc03/check-evidence", "host": ["{{baseUrl}}"], "path": ["api", "uc03", "check-evidence"] },
-        "body": { "mode": "raw", "raw": "{\n  \"caseId\": \"CASE-102\",\n  \"orderId\": \"ORD-1\",\n  \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\", \"INVOICE\"]\n}" }
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/check-evidence",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "check-evidence"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"caseId\": \"CASE-102\",\n  \"orderId\": \"ORD-1\",\n  \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\", \"INVOICE\"]\n}"
+        }
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is READY_FOR_UC04', function () {", "    pm.expect(pm.response.json().status).to.eql('READY_FOR_UC04');", "});"] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is READY_FOR_UC04', function () {",
+              "    pm.expect(pm.response.json().status).to.eql('READY_FOR_UC04');",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "2. Invoice missing - WAITING_FOR_CUSTOMER",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": { "raw": "{{baseUrl}}/api/uc03/check-evidence", "host": ["{{baseUrl}}"], "path": ["api", "uc03", "check-evidence"] },
-        "body": { "mode": "raw", "raw": "{\n  \"caseId\": \"CASE-103\",\n  \"orderId\": \"ORD-2\",\n  \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\"]\n}" }
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/check-evidence",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "check-evidence"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"caseId\": \"CASE-103\",\n  \"orderId\": \"ORD-2\",\n  \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\"]\n}"
+        }
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is WAITING_FOR_CUSTOMER', function () {", "    const json = pm.response.json();", "    pm.expect(json.status).to.eql('WAITING_FOR_CUSTOMER');", "    pm.expect(json.missingItems).to.include('EVIDENCE:INVOICE');", "});"] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is WAITING_FOR_CUSTOMER', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('WAITING_FOR_CUSTOMER');",
+              "    pm.expect(json.missingItems).to.include('EVIDENCE:INVOICE');",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "3. Unreadable photo - WAITING_FOR_CUSTOMER",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": { "raw": "{{baseUrl}}/api/uc03/check-evidence", "host": ["{{baseUrl}}"], "path": ["api", "uc03", "check-evidence"] },
-        "body": { "mode": "raw", "raw": "{\n  \"caseId\": \"CASE-104\",\n  \"orderId\": \"ORD-3\",\n \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\", \"INVOICE\"],\n  \"evidenceReadability\": { \"PRODUCT_PHOTO\": \"UNREADABLE\" }\n}" }
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/check-evidence",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "check-evidence"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"caseId\": \"CASE-104\",\n  \"orderId\": \"ORD-3\",\n \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\", \"INVOICE\"],\n  \"evidenceReadability\": { \"PRODUCT_PHOTO\": \"UNREADABLE\" }\n}"
+        }
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Unreadable photo is flagged', function () {", "    pm.expect(pm.response.json().missingItems).to.include('EVIDENCE_UNREADABLE:PRODUCT_PHOTO');", "});"] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unreadable photo is flagged', function () {",
+              "    pm.expect(pm.response.json().missingItems).to.include('EVIDENCE_UNREADABLE:PRODUCT_PHOTO');",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "4. Invalid request - 400",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": { "raw": "{{baseUrl}}/api/uc03/check-evidence", "host": ["{{baseUrl}}"], "path": ["api", "uc03", "check-evidence"] },
-        "body": { "mode": "raw", "raw": "{\n  \"caseId\": \"CASE-105\",\n  \"uploadedEvidenceTypes\": \"PRODUCT_PHOTO\"\n}" }
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/check-evidence",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "check-evidence"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"caseId\": \"CASE-105\",\n  \"uploadedEvidenceTypes\": \"PRODUCT_PHOTO\"\n}"
+        }
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 400', function () {", "    pm.response.to.have.status(400);", "});"] } }]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Customer response - resume case",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/cases/{{processInstanceId}}/customer-response",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "cases",
+            "{{processInstanceId}}",
+            "customer-response"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"caseId\": \"CASE-103\",\n  \"orderId\": \"ORD-2\",\n  \"product\": \"Phone\",\n  \"issueDescription\": \"Screen cracked\",\n  \"requestedRemedy\": \"Replacement\",\n  \"uploadedEvidenceTypes\": [\"PRODUCT_PHOTO\", \"INVOICE\"]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is READY_FOR_UC04', function () {",
+              "    pm.expect(pm.response.json().status).to.eql('READY_FOR_UC04');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Human review - approve",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/cases/{{processInstanceId}}/human-review",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "cases",
+            "{{processInstanceId}}",
+            "human-review"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"APPROVED\",\n  \"reviewer\": \"agent-1\",\n  \"note\": \"Checked manually\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Case status",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/uc03/cases/CASE-103",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uc03",
+            "cases",
+            "CASE-103"
+          ]
+        }
+      }
     }
   ]
 }

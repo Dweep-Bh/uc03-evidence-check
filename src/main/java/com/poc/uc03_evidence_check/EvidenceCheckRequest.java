@@ -16,7 +16,8 @@ public record EvidenceCheckRequest(
         String issueDescription,
         String requestedRemedy,
         List<String> uploadedEvidenceTypes,
-        Map<String, String> evidenceReadability) {
+        Map<String, String> evidenceReadability,
+        Map<String, String> evidenceImages) {
 
     /** Converts to the variable map consumed by the BPMN workflow. */
     public Map<String, Object> toWorkflowVariables() {
@@ -30,6 +31,9 @@ public record EvidenceCheckRequest(
                 uploadedEvidenceTypes == null ? List.of() : uploadedEvidenceTypes);
         if (evidenceReadability != null) {
             body.put("evidenceReadability", evidenceReadability);
+        }
+        if (evidenceImages != null) {
+            body.put("evidenceImages", evidenceImages);
         }
         return body;
     }

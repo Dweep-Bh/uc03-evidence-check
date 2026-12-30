@@ -24,7 +24,27 @@ public class EvidenceCheckWorkflowTask {
     public void execute(DelegateExecution execution) {
         Map<String, Object> body = (Map<String, Object>) execution.getVariable("requestBody");
         String caseId = String.valueOf(body.getOrDefault("caseId", "UNKNOWN"));
+
+        // Vision AI: if evidence images are supplied, check readability
+        // automatically instead of relying on a manual flag.
+        Object imagesObj = body.get("evidenceImages");
+        if (imagesObj instanceof Map<?, ?> images && !images.isEmpty()) {
+            Map<String, String> readability = new HashMap<>();
+            Object existing = body.get("evidenceReadability");
+            if (existing instanceof Map<?, ?> existingMap) {
+                existingMap.forEach((k, v) -> readability.put(String.valueOf(k), String.valueOf(v)));
+            }
+            images.forEach((type, image) -> {
+                String result = aiGatewayService.checkImageReadability(String.valueOf(image));
+                if (!"UNKNOWN".equals(result)) {
+                    readability.put(String.valueOf(type), result);
+                }
+            });
+            body.put("evidenceReadability", readability);
+        }
+
         List<String> missing = checklistService.findMissing(body);
+        List<String> suggestedEvidence = checklistService.suggestAdditionalEvidence(body);
         String product = String.valueOf(body.getOrDefault("product", "item"));
 
         String draftMessage = missing.isEmpty()
@@ -49,5 +69,6 @@ public class EvidenceCheckWorkflowTask {
         execution.setVariable("draftValid", draftValid);
         // Simulated send: no real message leaves the system in this POC.
         execution.setVariable("simulatedRequestSent", "WAITING_FOR_CUSTOMER".equals(status));
+        execution.setVariable("suggestedEvidence", suggestedEvidence);
     }
 }
