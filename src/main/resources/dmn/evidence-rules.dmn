@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/DMN/20151101/dmn.xsd"
+             xmlns:flowable="http://flowable.org/dmn"
+             id="evidenceRulesDefinitions"
+             name="Evidence Rules"
+             targetNamespace="http://www.poc.com/uc03/dmn">
+  <decision id="evidenceCheckDecision" name="Evidence Check Decision">
+    <decisionTable id="evidenceCheckTable" hitPolicy="COLLECT">
+      <input id="inputOrderId" label="orderId present">
+        <inputExpression id="inputExpressionOrderId" typeRef="boolean">
+          <text>orderIdPresent</text>
+        </inputExpression>
+      </input>
+      <input id="inputProduct" label="product present">
+        <inputExpression id="inputExpressionProduct" typeRef="boolean">
+          <text>productPresent</text>
+        </inputExpression>
+      </input>
+      <input id="inputIssue" label="issueDescription present">
+        <inputExpression id="inputExpressionIssue" typeRef="boolean">
+          <text>issueDescriptionPresent</text>
+        </inputExpression>
+      </input>
+      <input id="inputRemedy" label="requestedRemedy present">
+        <inputExpression id="inputExpressionRemedy" typeRef="boolean">
+          <text>requestedRemedyPresent</text>
+        </inputExpression>
+      </input>
+      <input id="inputPhoto" label="product photo uploaded">
+        <inputExpression id="inputExpressionPhoto" typeRef="boolean">
+          <text>productPhotoUploaded</text>
+        </inputExpression>
+      </input>
+      <input id="inputInvoice" label="invoice uploaded">
+        <inputExpression id="inputExpressionInvoice" typeRef="boolean">
+          <text>invoiceUploaded</text>
+        </inputExpression>
+      </input>
+      <output id="outputMissing" label="missingItem" name="missingItem" typeRef="string"/>
+      <rule id="ruleOrderId">
+        <inputEntry id="entryOrderId"><text>false</text></inputEntry>
+        <inputEntry id="entryOrderId2"><text>-</text></inputEntry>
+        <inputEntry id="entryOrderId3"><text>-</text></inputEntry>
+        <inputEntry id="entryOrderId4"><text>-</text></inputEntry>
+        <inputEntry id="entryOrderId5"><text>-</text></inputEntry>
+        <inputEntry id="entryOrderId6"><text>-</text></inputEntry>
+        <outputEntry id="outOrderId"><text>"FIELD:orderId"</text></outputEntry>
+      </rule>
+      <rule id="ruleProduct">
+        <inputEntry id="entryProduct1"><text>-</text></inputEntry>
+        <inputEntry id="entryProduct"><text>false</text></inputEntry>
+        <inputEntry id="entryProduct3"><text>-</text></inputEntry>
+        <inputEntry id="entryProduct4"><text>-</text></inputEntry>
+        <inputEntry id="entryProduct5"><text>-</text></inputEntry>
+        <inputEntry id="entryProduct6"><text>-</text></inputEntry>
+        <outputEntry id="outProduct"><text>"FIELD:product"</text></outputEntry>
+      </rule>
+      <rule id="ruleIssue">
+        <inputEntry id="entryIssue1"><text>-</text></inputEntry>
+        <inputEntry id="entryIssue2"><text>-</text></inputEntry>
+        <inputEntry id="entryIssue"><text>false</text></inputEntry>
+        <inputEntry id="entryIssue4"><text>-</text></inputEntry>
+        <inputEntry id="entryIssue5"><text>-</text></inputEntry>
+        <inputEntry id="entryIssue6"><text>-</text></inputEntry>
+        <outputEntry id="outIssue"><text>"FIELD:issueDescription"</text></outputEntry>
+      </rule>
+      <rule id="ruleRemedy">
+        <inputEntry id="entryRemedy1"><text>-</text></inputEntry>
+        <inputEntry id="entryRemedy2"><text>-</text></inputEntry>
+        <inputEntry id="entryRemedy3"><text>-</text></inputEntry>
+        <inputEntry id="entryRemedy"><text>false</text></inputEntry>
+        <inputEntry id="entryRemedy5"><text>-</text></inputEntry>
+        <inputEntry id="entryRemedy6"><text>-</text></inputEntry>
+        <outputEntry id="outRemedy"><text>"FIELD:requestedRemedy"</text></outputEntry>
+      </rule>
+      <rule id="rulePhoto">
+        <inputEntry id="entryPhoto1"><text>-</text></inputEntry>
+        <inputEntry id="entryPhoto2"><text>-</text></inputEntry>
+        <inputEntry id="entryPhoto3"><text>-</text></inputEntry>
+        <inputEntry id="entryPhoto4"><text>-</text></inputEntry>
+        <inputEntry id="entryPhoto"><text>false</text></inputEntry>
+        <inputEntry id="entryPhoto6"><text>-</text></inputEntry>
+        <outputEntry id="outPhoto"><text>"EVIDENCE:PRODUCT_PHOTO"</text></outputEntry>
+      </rule>
+      <rule id="ruleInvoice">
+        <inputEntry id="entryInvoice1"><text>-</text></inputEntry>
+        <inputEntry id="entryInvoice2"><text>-</text></inputEntry>
+        <inputEntry id="entryInvoice3"><text>-</text></inputEntry>
+        <inputEntry id="entryInvoice4"><text>-</text></inputEntry>
+        <inputEntry id="entryInvoice5"><text>-</text></inputEntry>
+        <inputEntry id="entryInvoice"><text>false</text></inputEntry>
+        <outputEntry id="outInvoice"><text>"EVIDENCE:INVOICE"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

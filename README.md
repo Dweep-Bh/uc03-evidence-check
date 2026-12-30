@@ -115,3 +115,11 @@ needed for local testing.
 
 Start the app and open http://localhost:8080/swagger-ui.html to explore and
 test all APIs from the browser.
+
+## Rules (DMN rule engine)
+
+Evidence checklist rules live in a Flowable DMN decision table
+(`src/main/resources/dmn/evidence-rules.dmn`), evaluated by the DMN rule
+engine at runtime. To change a rule, edit the decision table — no Java
+code change is needed. A built-in fallback applies the same default rules
+if the DMN engine is unavailable.
