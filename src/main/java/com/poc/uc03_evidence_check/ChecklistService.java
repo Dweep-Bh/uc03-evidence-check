@@ -1,9 +1,10 @@
 package com.poc.uc03_evidence_check;
 
-import org.flowable.dmn.api.DmnDecisionService;
+import org.flowable.dmn.api.DmnRuleService;
+import org.flowable.dmn.engine.DmnEngine;
+import org.flowable.dmn.engine.DmnEngineConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,16 +25,30 @@ public class ChecklistService {
     private static final Logger log = LoggerFactory.getLogger(ChecklistService.class);
     private static final String DECISION_KEY = "evidenceCheckDecision";
 
-    private final DmnDecisionService dmnDecisionService;
+    private volatile DmnRuleService dmnRuleService;
 
-    @Autowired
-    public ChecklistService(DmnDecisionService dmnDecisionService) {
-        this.dmnDecisionService = dmnDecisionService;
+    public ChecklistService() {
     }
 
-    /** For unit tests without a DMN engine: uses the fallback rules. */
-    public ChecklistService() {
-        this.dmnDecisionService = null;
+    /**
+     * Standalone DMN engine (in-memory) so the decision table runs without
+     * extra Spring auto-configuration. Built lazily on first use.
+     */
+    private DmnRuleService dmnRuleService() {
+        if (dmnRuleService == null) {
+            synchronized (this) {
+                if (dmnRuleService == null) {
+                    DmnEngine engine = DmnEngineConfiguration
+                            .createStandaloneInMemDmnEngineConfiguration()
+                            .buildDmnEngine();
+                    engine.getDmnRepositoryService().createDeployment()
+                            .addClasspathResource("dmn/evidence-rules.dmn")
+                            .deploy();
+                    dmnRuleService = engine.getDmnRuleService();
+                }
+            }
+        }
+        return dmnRuleService;
     }
 
     @SuppressWarnings("unchecked")
