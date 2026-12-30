@@ -38,9 +38,10 @@ public class ChecklistService {
         if (dmnDecisionService == null) {
             synchronized (this) {
                 if (dmnDecisionService == null) {
-                    DmnEngine engine = DmnEngineConfiguration
-                            .createStandaloneInMemDmnEngineConfiguration()
-                            .buildDmnEngine();
+                    DmnEngineConfiguration configuration = DmnEngineConfiguration
+                            .createStandaloneInMemDmnEngineConfiguration();
+                    configuration.setDatabaseSchemaUpdate("true");
+                    DmnEngine engine = configuration.buildDmnEngine();
                     engine.getDmnRepositoryService().createDeployment()
                             .addClasspathResource("dmn/evidence-rules.dmn")
                             .deploy();
