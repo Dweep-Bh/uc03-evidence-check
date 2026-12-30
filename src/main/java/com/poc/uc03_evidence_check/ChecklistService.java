@@ -1,29 +1,56 @@
 package com.poc.uc03_evidence_check;
 
+import org.flowable.dmn.api.DmnDecisionService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.util.*;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Evidence checklist rules are evaluated by the Flowable DMN rule engine
+ * (decision table in dmn/evidence-rules.dmn), not hard-coded here.
+ * Changing a rule means editing the decision table, not this code.
+ * If the DMN engine is unavailable, a built-in fallback applies the
+ * same default rules so a case is never blocked.
+ */
 @Service
 public class ChecklistService {
 
+    private static final Logger log = LoggerFactory.getLogger(ChecklistService.class);
+    private static final String DECISION_KEY = "evidenceCheckDecision";
+
+    private final DmnDecisionService dmnDecisionService;
+
+    @Autowired
+    public ChecklistService(DmnDecisionService dmnDecisionService) {
+        this.dmnDecisionService = dmnDecisionService;
+    }
+
+    /** For unit tests without a DMN engine: uses the fallback rules. */
+    public ChecklistService() {
+        this.dmnDecisionService = null;
+    }
+
     @SuppressWarnings("unchecked")
     public List<String> findMissing(Map<String, Object> body) {
-        List<String> missing = new ArrayList<>();
-
-        for (String field : List.of("orderId", "product", "issueDescription", "requestedRemedy")) {
-            Object val = body.get(field);
-            if (val == null || val.toString().isBlank()) {
-                missing.add("FIELD:" + field);
-            }
-        }
-
         List<String> uploaded = (List<String>) body.getOrDefault("uploadedEvidenceTypes", List.of());
-        if (!uploaded.contains("PRODUCT_PHOTO")) missing.add("EVIDENCE:PRODUCT_PHOTO");
-        if (!uploaded.contains("INVOICE")) missing.add("EVIDENCE:INVOICE");
 
-        // Optional: readability result from a Vision AI check, e.g.
-        // "evidenceReadability": {"PRODUCT_PHOTO": "UNREADABLE", "INVOICE": "READABLE"}
-        // Absent in old requests, so existing API behaviour is unchanged.
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("orderIdPresent", isPresent(body.get("orderId")));
+        variables.put("productPresent", isPresent(body.get("product")));
+        variables.put("issueDescriptionPresent", isPresent(body.get("issueDescription")));
+        variables.put("requestedRemedyPresent", isPresent(body.get("requestedRemedy")));
+        variables.put("productPhotoUploaded", uploaded.contains("PRODUCT_PHOTO"));
+        variables.put("invoiceUploaded", uploaded.contains("INVOICE"));
+
+        List<String> missing = evaluateRules(variables);
+
+        // Vision AI readability is a runtime signal, applied after the rules.
         Object readabilityObj = body.get("evidenceReadability");
         if (readabilityObj instanceof Map<?, ?> readability) {
             for (String type : List.of("PRODUCT_PHOTO", "INVOICE")) {
@@ -34,8 +61,46 @@ public class ChecklistService {
                 }
             }
         }
-
         return missing;
+    }
+
+    private List<String> evaluateRules(Map<String, Object> variables) {
+        if (dmnDecisionService != null) {
+            try {
+                List<Map<String, Object>> results = dmnDecisionService
+                        .createExecuteDecisionBuilder()
+                        .decisionKey(DECISION_KEY)
+                        .variables(variables)
+                        .execute();
+                List<String> missing = new ArrayList<>();
+                for (Map<String, Object> result : results) {
+                    Object item = result.get("missingItem");
+                    if (item != null) {
+                        missing.add(item.toString());
+                    }
+                }
+                return missing;
+            } catch (Exception e) {
+                log.warn("DMN rule evaluation failed, using fallback rules: {}", e.getMessage());
+            }
+        }
+        return fallbackRules(variables);
+    }
+
+    /** Same default rules as the DMN table, used only if DMN is unavailable. */
+    private List<String> fallbackRules(Map<String, Object> variables) {
+        List<String> missing = new ArrayList<>();
+        if (!Boolean.TRUE.equals(variables.get("orderIdPresent"))) missing.add("FIELD:orderId");
+        if (!Boolean.TRUE.equals(variables.get("productPresent"))) missing.add("FIELD:product");
+        if (!Boolean.TRUE.equals(variables.get("issueDescriptionPresent"))) missing.add("FIELD:issueDescription");
+        if (!Boolean.TRUE.equals(variables.get("requestedRemedyPresent"))) missing.add("FIELD:requestedRemedy");
+        if (!Boolean.TRUE.equals(variables.get("productPhotoUploaded"))) missing.add("EVIDENCE:PRODUCT_PHOTO");
+        if (!Boolean.TRUE.equals(variables.get("invoiceUploaded"))) missing.add("EVIDENCE:INVOICE");
+        return missing;
+    }
+
+    private boolean isPresent(Object value) {
+        return value != null && !value.toString().isBlank();
     }
 
     /**
