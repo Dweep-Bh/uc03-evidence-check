@@ -19,10 +19,7 @@ services:
     image: flowable/all-in-one
     profiles: ["modeler"]
     ports:
-      - "8081:8080"
-    environment:
-      FLOWABLE_COMMON_APP_IDM_URL: http://localhost:8081/flowable-idm/
-      FLOWABLE_COMMON_APP_IDM_REDIRECT_URL: http://localhost:8081/flowable-idm/
+      - "8080:8080"
 
 volumes:
   postgres-data:

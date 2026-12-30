@@ -133,7 +133,7 @@ BPMN workflow and DMN decision table visually:
 docker compose --profile modeler up -d
 ```
 
-Open http://localhost:8081/flowable-modeler and sign in with
+Open http://localhost:8080/flowable-modeler and sign in with
 `admin` / `test`. Import `src/main/resources/processes/uc03-evidence-check.bpmn20.xml`
 and `src/main/resources/dmn/evidence-rules.dmn` to visualise or edit them,
 then export back to those files.
