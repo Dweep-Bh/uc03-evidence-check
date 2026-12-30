@@ -109,3 +109,9 @@ needed for local testing.
 - `POST /api/uc03/cases/{processInstanceId}/human-review` — reviewer
   decision (`APPROVED` / `REJECTED`) for cases in `HUMAN_REVIEW`.
 - `GET /api/uc03/cases/{caseId}` — latest case status from the audit trail.
+
+
+## API documentation (Swagger)
+
+Start the app and open http://localhost:8080/swagger-ui.html to explore and
+test all APIs from the browser.
