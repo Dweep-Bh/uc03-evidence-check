@@ -1,6 +1,6 @@
 package com.poc.uc03_evidence_check;
 
-import org.flowable.dmn.api.DmnRuleService;
+import org.flowable.dmn.api.DmnDecisionService;
 import org.flowable.dmn.engine.DmnEngine;
 import org.flowable.dmn.engine.DmnEngineConfiguration;
 import org.slf4j.Logger;
@@ -25,7 +25,7 @@ public class ChecklistService {
     private static final Logger log = LoggerFactory.getLogger(ChecklistService.class);
     private static final String DECISION_KEY = "evidenceCheckDecision";
 
-    private volatile DmnRuleService dmnRuleService;
+    private volatile DmnDecisionService dmnDecisionService;
 
     public ChecklistService() {
     }
@@ -34,21 +34,21 @@ public class ChecklistService {
      * Standalone DMN engine (in-memory) so the decision table runs without
      * extra Spring auto-configuration. Built lazily on first use.
      */
-    private DmnRuleService dmnRuleService() {
-        if (dmnRuleService == null) {
+    private DmnDecisionService dmnDecisionService() {
+        if (dmnDecisionService == null) {
             synchronized (this) {
-                if (dmnRuleService == null) {
+                if (dmnDecisionService == null) {
                     DmnEngine engine = DmnEngineConfiguration
                             .createStandaloneInMemDmnEngineConfiguration()
                             .buildDmnEngine();
                     engine.getDmnRepositoryService().createDeployment()
                             .addClasspathResource("dmn/evidence-rules.dmn")
                             .deploy();
-                    dmnRuleService = engine.getDmnRuleService();
+                    dmnDecisionService = engine.getDmnDecisionService();
                 }
             }
         }
-        return dmnRuleService;
+        return dmnDecisionService;
     }
 
     @SuppressWarnings("unchecked")
@@ -82,7 +82,7 @@ public class ChecklistService {
     private List<String> evaluateRules(Map<String, Object> variables) {
         {
             try {
-                List<Map<String, Object>> results = dmnRuleService()
+                List<Map<String, Object>> results = dmnDecisionService()
                         .createExecuteDecisionBuilder()
                         .decisionKey(DECISION_KEY)
                         .variables(variables)
