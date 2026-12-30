@@ -1,6 +1,8 @@
 # UC-03 Evidence Check
 
-A proof-of-concept microservice that checks whether a customer complaint has all required information and evidence, drafts a polite request for anything missing using a local LLM, and routes the case through a BPMN workflow.
+A proof-of-concept microservice that checks whether a customer complaint has
+all required information and evidence, drafts a polite request for anything
+missing using a local LLM, and routes the case through a BPMN workflow.
 
 Built as part of a QA Automation to Development learning journey.
 
@@ -8,30 +10,80 @@ Built as part of a QA Automation to Development learning journey.
 
 1. Receives a complaint via `POST /api/uc03/check-evidence`.
 2. Starts a Flowable BPMN workflow (`uc03Process`).
-3. Validates mandatory fields (`orderId`, `product`, `issueDescription`, `requestedRemedy`) and required evidence (`PRODUCT_PHOTO`, `INVOICE`). Optionally accepts an `evidenceReadability` map (e.g. from a Vision AI check) and flags unreadable evidence.
-4. If anything is missing, a local LLM (Ollama, `qwen3:1.7b`) drafts a short, polite message asking the customer for the missing items.
-5. A deterministic guardrail validates the draft against the checklist and blocks any outcome promise (e.g. "refund approved"). Invalid drafts are routed to human review.
-6. The BPMN gateway routes the case by status:
+3. Evaluates the evidence rules with the **Flowable DMN rule engine**
+   (decision table in `src/main/resources/dmn/evidence-rules.dmn`, not
+   hard-coded): mandatory fields (`orderId`, `product`, `issueDescription`,
+   `requestedRemedy`) and required evidence (`PRODUCT_PHOTO`, `INVOICE`).
+   Optionally accepts an `evidenceReadability` map, or `evidenceImages`
+   (base64) which are checked by a Vision AI model for readability.
+4. Suggests additional evidence based on the issue (e.g. close-up photo of
+   damage, proof of payment for a refund).
+5. If anything is missing, a local LLM (Ollama, `qwen3:1.7b`) drafts a short,
+   polite message asking the customer for the missing items.
+6. A deterministic guardrail validates the draft against the checklist and
+   blocks any outcome promise (e.g. "refund approved"). Invalid drafts are
+   routed to human review.
+7. The BPMN gateway routes the case by status:
    - `READY_FOR_UC04` — everything present
-   - `WAITING_FOR_CUSTOMER` — information missing, simulated request sent
-   - `HUMAN_REVIEW` — AI draft failed validation
-7. Every check is stored in PostgreSQL (`uc03_check_audit`) as an audit trail.
+   - `WAITING_FOR_CUSTOMER` — information missing, simulated request sent;
+     the workflow waits and re-checks when the customer responds
+   - `HUMAN_REVIEW` — AI draft failed validation; a reviewer approves/rejects
+8. Every check is stored in PostgreSQL (`uc03_check_audit`) as an audit trail.
+
+## APIs (4)
+
+| API | Purpose |
+| --- | --- |
+| `POST /api/uc03/check-evidence` | Check a complaint, start the workflow |
+| `POST /api/uc03/cases/{processInstanceId}/customer-response` | Customer sends missing info, workflow re-checks |
+| `POST /api/uc03/cases/{processInstanceId}/human-review` | Reviewer approves/rejects a flagged case |
+| `GET /api/uc03/cases/{caseId}` | Latest status of a case |
+
+Swagger UI: http://localhost:8080/swagger-ui.html (when the app is running)
 
 ## Tech stack
 
 - Java 21, Spring Boot
-- Flowable BPMN workflow engine
+- Flowable BPMN workflow engine + Flowable DMN rule engine
 - PostgreSQL (via Docker Compose), Spring Data JPA
-- Ollama local LLM
-- Postman for API testing
+- Ollama local LLM (text + optional Vision model)
+- Swagger UI, Postman collection, JUnit (unit + integration tests)
 
-## Run locally
+## Prerequisites
+
+- Java 21+
+- Docker Desktop
+- Ollama (optional but recommended): https://ollama.com
+- Postman (optional, for the collection)
+
+## How to run
 
 ```bash
-docker compose up -d        # PostgreSQL
-ollama pull qwen3:1.7b      # local LLM
-./mvnw spring-boot:run
+git clone https://github.com/Dweep-Bh/uc03-evidence-check.git
+cd uc03-evidence-check
+
+# 1. Create your .env from the example and set your own DB password
+cp .env.example .env        # Windows: copy .env.example .env
+# edit .env -> DB_PASSWORD=<your own password>
+
+# 2. Start PostgreSQL
+docker compose up -d postgres
+
+# 3. Local LLM (optional; without it a fallback message is used)
+ollama pull qwen3:1.7b
+
+# 4. Run the app (set the same DB password you put in .env)
+# Windows cmd:  set DB_PASSWORD=<your password>
+# PowerShell:   $env:DB_PASSWORD="<your password>"
+# macOS/Linux:  export DB_PASSWORD=<your password>
+./mvnw spring-boot:run      # Windows: .\mvnw.cmd spring-boot:run
 ```
+
+No API key is needed for local running. The app sets the timezone to
+`Asia/Kolkata` by default (override with `APP_TIMEZONE`).
+
+Then open Swagger UI at http://localhost:8080/swagger-ui.html or import the
+Postman collection (below).
 
 ## Example request
 
@@ -49,91 +101,68 @@ Content-Type: application/json
 }
 ```
 
-Example response:
+Expected: `200 OK`, `status: READY_FOR_UC04`, `missingItems: []`.
+Remove `INVOICE` and the status becomes `WAITING_FOR_CUSTOMER` with an AI
+draft asking for the invoice.
 
-```json
-{
-  "processInstanceId": "...",
-  "auditId": 13,
-  "caseId": "CASE-102",
-  "missingItems": [],
-  "draftCustomerMessage": "",
-  "needsHumanReview": false,
-  "status": "READY_FOR_UC04",
-  "draftValid": true,
-  "simulatedRequestSent": false
-}
-```
-
-## Production configuration
-
-All configuration comes from environment variables (see `.env.example`):
-
-| Variable | Purpose |
-| --- | --- |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Local LLM endpoint and model |
-| `API_KEY` | When set, `/api/**` requires a matching `X-API-Key` header |
-| `PORT` | Server port (default 8080) |
-
-Run with Docker:
+## Tests
 
 ```bash
-cp .env.example .env   # fill in real values, never commit .env
-docker compose up -d   # PostgreSQL with healthcheck and persistent volume
-docker build -t uc03-evidence-check .
-docker run --env-file .env -p 8080:8080 uc03-evidence-check
+./mvnw test                 # Windows: .\mvnw.cmd test
 ```
 
-Invalid requests return a structured `400` error; unexpected failures return a
-generic `500` without leaking internals. Key events are logged (case received,
-status decided, AI fallback used).
+10 tests: 5 unit tests (checklist/DMN fallback, guardrail, draft validation),
+4 integration tests (full API flow on in-memory H2, no Docker needed) and
+1 context-load test.
 
-## Test with Postman
+## Postman
 
-Import `postman/UC03-Evidence-Check.postman_collection.json` into Postman.
-It contains four ready-to-run requests (complete evidence, missing invoice,
-unreadable photo, invalid request) with response assertions. No API key is
-needed for local testing.
-
-
-## Full UC-03 flow
-
-- `POST /api/uc03/check-evidence` — start a case. Response includes
-  `suggestedEvidence` (additional evidence that would help investigation).
-  Supply `evidenceImages` (base64 per evidence type) to run the Vision AI
-  readability check automatically (Ollama vision model, `OLLAMA_VISION_MODEL`,
-  default `llava`; optional — without it the check is skipped).
-- `POST /api/uc03/cases/{processInstanceId}/customer-response` — customer
-  supplied the missing items; the same process re-runs the check.
-- `POST /api/uc03/cases/{processInstanceId}/human-review` — reviewer
-  decision (`APPROVED` / `REJECTED`) for cases in `HUMAN_REVIEW`.
-- `GET /api/uc03/cases/{caseId}` — latest case status from the audit trail.
-
-
-## API documentation (Swagger)
-
-Start the app and open http://localhost:8080/swagger-ui.html to explore and
-test all APIs from the browser.
+Import `postman/UC03-Evidence-Check.postman_collection.json` — 7 test cases
+with assertions covering all 4 APIs (complete evidence, missing invoice,
+unreadable photo, invalid request, customer response resume, human review,
+case status).
 
 ## Rules (DMN rule engine)
 
-Evidence checklist rules live in a Flowable DMN decision table
-(`src/main/resources/dmn/evidence-rules.dmn`), evaluated by the DMN rule
-engine at runtime. To change a rule, edit the decision table — no Java
-code change is needed. A built-in fallback applies the same default rules
-if the DMN engine is unavailable.
+Evidence rules live in the DMN decision table
+`src/main/resources/dmn/evidence-rules.dmn` and are evaluated by the
+Flowable DMN engine — changing a rule means editing the table, not Java code.
+If the DMN engine is unavailable, built-in fallback rules apply the same
+defaults so a case is never blocked.
 
 ## Flowable Modeler (visual BPMN/DMN editor)
 
-XML is hard to read, so use the Flowable Modeler to see and edit the
-BPMN workflow and DMN decision table visually:
+XML is hard to read, so use the Flowable Modeler to see and edit the BPMN
+workflow and DMN decision table visually. Stop the app first (the Modeler
+uses port 8080):
 
 ```bash
 docker compose --profile modeler up -d
 ```
 
-Open http://localhost:8080/flowable-modeler and sign in with
-`admin` / `test`. Import `src/main/resources/processes/uc03-evidence-check.bpmn20.xml`
-and `src/main/resources/dmn/evidence-rules.dmn` to visualise or edit them,
-then export back to those files.
+Open http://localhost:8080/flowable-modeler and sign in with `admin` / `test`.
+Import `src/main/resources/processes/uc03-evidence-check.bpmn20.xml` under
+Processes and `src/main/resources/dmn/evidence-rules.dmn` under Decision
+Tables to visualise or edit them, then export back to those files.
+Stop it with `docker compose --profile modeler down`, then start PostgreSQL
+again with `docker compose up -d postgres` before running the app.
+
+## Configuration
+
+All configuration is via environment variables (see `.env.example`):
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
+`OLLAMA_VISION_MODEL`, `APP_TIMEZONE`, and optional `API_KEY` (if set,
+`/api/**` requires a matching `X-API-Key` header). Never commit `.env` —
+it is gitignored.
+
+## What's included
+
+- 4 REST APIs with DTOs, validation, structured error handling and logging
+- Flowable BPMN workflow with customer-response loop and human review task
+- Flowable DMN decision table for evidence rules (+ fallback)
+- AI draft generation (Ollama) with a deterministic guardrail
+- Vision AI readability check for uploaded evidence images
+- Additional-evidence suggestions, PostgreSQL audit trail
+- Swagger UI, Postman collection (7 cases), unit + integration tests (10)
+- Docker Compose (PostgreSQL + optional Flowable Modeler), Dockerfile
+- Environment-based configuration, optional API-key auth
