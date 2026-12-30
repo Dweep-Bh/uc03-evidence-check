@@ -80,9 +80,9 @@ public class ChecklistService {
     }
 
     private List<String> evaluateRules(Map<String, Object> variables) {
-        if (dmnDecisionService != null) {
+        {
             try {
-                List<Map<String, Object>> results = dmnDecisionService
+                List<Map<String, Object>> results = dmnRuleService()
                         .createExecuteDecisionBuilder()
                         .decisionKey(DECISION_KEY)
                         .variables(variables)
