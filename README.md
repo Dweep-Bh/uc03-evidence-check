@@ -123,3 +123,17 @@ Evidence checklist rules live in a Flowable DMN decision table
 engine at runtime. To change a rule, edit the decision table — no Java
 code change is needed. A built-in fallback applies the same default rules
 if the DMN engine is unavailable.
+
+## Flowable Modeler (visual BPMN/DMN editor)
+
+XML is hard to read, so use the Flowable Modeler to see and edit the
+BPMN workflow and DMN decision table visually:
+
+```bash
+docker compose --profile modeler up -d
+```
+
+Open http://localhost:8081/flowable-modeler and sign in with
+`admin` / `test`. Import `src/main/resources/processes/uc03-evidence-check.bpmn20.xml`
+and `src/main/resources/dmn/evidence-rules.dmn` to visualise or edit them,
+then export back to those files.
